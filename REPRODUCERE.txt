@@ -2,7 +2,7 @@ BUCHAREST URBAN HEAT — MEDE U13 / Q13.2
 Cristian-Adrian Colăcel. Coordonator: Conf. dr. ing. Daniela Faur.
 Repo: https://github.com/colacbrr/Bucharest-Urban-Heat
 
-1. REPRODUCERE CP2 DIN TABELUL PUBLIC
+1. REPRODUCERE CP2–CP3 DIN TABELUL PUBLIC
 
 Mediu original: Python 3.14, Linux. Comenzi valabile și în fish:
 
@@ -13,15 +13,19 @@ python3 -m venv .venv
 .venv/bin/python ruleaza.py explorare
 .venv/bin/python ruleaza.py pca
 .venv/bin/python ruleaza.py robustete
+.venv/bin/python ruleaza.py relatii
 
-Nu sunt necesare rastere sau conturi de acces pentru aceste etape CP2.
+Nu sunt necesare rastere sau conturi de acces pentru aceste etape CP2–CP3.
+relatii (CP3) necesită și scipy/scikit-learn din requirements.txt; durează ~40 s.
 robustete execută mai întâi etapa pca și apoi diagnosticele suplimentare.
 Runnerul verifică SHA-256 al date/aliniate.csv față de metadatele notebookului.
-SHA-256 al tabelului utilizat:
-c446a2af74d3e21bbccd94a62ddd4279f1d2cd53277f49f7c1ba235cbf83edff
+SHA-256 al tabelului utilizat (versiunea CP3, cu coloana apa_scl_pct):
+aebbb52d8698bcf16a7424609384025ff74b756872eb8b9b627b769a37629c74
 
-Notebook: analiza.ipynb. Rezultate: date/. Prezentări: prezentare/.
+Notebook: analiza.ipynb. Rezultate: date/. Prezentări: prezentare/ (CP0–CP3, PDF).
 Matricea CP2: 21.212 celule eligibile × 5 variabile fizice, plus cell_id.
+CP3 adaugă în tabelul aliniat apa_scl_pct (fracția clasei SCL 6, apă, Sentinel-2).
+Coloana nu schimbă eligibilitatea; toate fișierele CP2 au rămas identice.
 Tabelul aliniat păstrează toate cele 23.892 de celule și indicatorii de suport.
 Fișele, unitățile, limitările și citările: prezentare/datacard_U13.pdf.
 
@@ -66,16 +70,14 @@ https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html
 https://scikit-learn.org/stable/common_pitfalls.html
 https://scikit-learn.org/stable/modules/generated/sklearn.manifold.trustworthiness.html
 
-3. PLAN CP3
+3. PLAN (actualizat la CP3)
 
-Săptămâna 7: implementare UMAP și comparație cu PCA pe același split și k.
-Hiperparametrii se investighează numai în train, prin validare spațială internă.
-Săptămâna 8: minimum 5 seed-uri UMAP, metrici locale/globale și RMSE;
-livrabil: tabel comparativ și proiecții. Testul curent rămâne fix.
-Comparația termic+optic vs. toate sursele privește reprezentarea descriptivă.
-Pentru predicția LST comparăm NDVI cu NDVI+formă+populație, fără LST în X.
-UMAP nu este încă implementat. Un test deja examinat nu devine un nou test
-neatins; o evaluare finală ulterioară va necesita un holdout separat.
+Planul inițial punea UMAP la CP3. Conform planului cursului, CP3 = relații între
+surse și protocol experimental (secțiunea 8); UMAP și structurile trec la CP4.
+Săptămânile 9–10 (CP4): UMAP vs PCA pe același split; clustering/anomalii pe
+reziduul formei (LISA / reconstrucție), o sursă vs. toate, 5 seed-uri, intervale;
+ablație pe surse. Testul est rămâne raportat, dar a fost deja examinat; selecțiile
+se fac numai prin CV spațială în train.
 
 4. EVOLUȚIA CP0 -> CP1 -> CP2
 
@@ -91,7 +93,8 @@ Pragul mai strict favorizează celule cu suport mai complet; nu este un prag
 validat ca optim. Raportul de acoperire arată și pragurile 50%/100%.
 Statisticile CP0 și cele actuale au arii/filtre diferite și nu se compară direct.
 "Sezonul de vară" din CP0 desemnează contextul propus, nu o medie sezonieră.
-Analiza efectivă: o singură zi termică/optică, 17.08.2026, ore diferite.
+Analiza efectivă: o singură zi termică/optică, 17.08.2026: Landsat 08:56:41 UTC
+(centrul scenei), granula Sentinel-2 09:17:59 UTC, adică ~21 min distanță.
 GHSL AGBH 2018 și BUILT-S/POP 2020 rămân context istoric, fără interpolare
 temporală la 2026. Nu avem încă rezultate privind persistența în timp.
 
@@ -198,3 +201,84 @@ PC2 combină vegetația și contextul construit/populațional, nu este exclusiv
 o axă a vegetației. Nu atribuim nume de cartiere sau clase de teren fără
 etichete independente. Aceste exemple susțin interpretarea descriptivă;
 nu sunt validare la sol și nu demonstrează anomalii termice reziduale.
+
+8. CP3: RELAȚII ÎNTRE SURSE ȘI PROTOCOL EXPERIMENTAL
+
+Comandă: .venv/bin/python ruleaza.py relatii (numai tabelul și conturul public).
+Același subset (21.212) și același split est ca la CP2: train 16.050, test 4.576.
+Toate relațiile și alegerile sunt calculate numai pe train.
+
+Harta relațiilor (cp3_relatii.csv, cp3_cca.csv, cp3_grafuri_knn.csv, cp3_relatii.png):
+- Pearson, Spearman și informație mutuală kNN (Kraskov, k=3, 5 seed-uri), exprimată
+  și ca IC Linfoot = sqrt(1-exp(-2 MI)), comparabil cu |r|. LST–NDVI: IC 0,85 față
+  de |r| 0,59, deci relație puternic neliniară (apa este rece și are NDVI mic).
+  AGBH–populație: IC ≈ 0,99 și fără celulele cu zerouri comune; GHS-POP este
+  modelat din construit, deci cele două nu sunt informații independente.
+- CCA (LST, NDVI, apă) vs (AGBH, construit, populație), z-score pe train:
+  CC1 0,75 train / 0,53 test est; CC2 0,11 / 0,03. O singură axă comună,
+  care se transferă parțial spre est.
+- Grafuri kNN (k=10) construite FĂRĂ LST. Mediana |ΔLST| față de vecini:
+  geografici 0,84 °C; optici (NDVI, apă) 1,46 °C; formă+populație 1,64 °C;
+  aleatori 3,18 °C. Suprapunerea Jaccard între grafuri este foarte mică (<0,013).
+
+Autocorelație spațială (cp3_moran.csv, cp3_corelograma.csv):
+Moran's I queen, ponderi binare, 999 permutări (seed 13). LST: 0,91 train,
+0,85 test; toate variabilele >0,5. Valorile p (0,001) sunt minimul posibil.
+Corelograma pe benzi de distanță este exactă pe grila regulată (autocorelație FFT).
+
+Protocol (cp3_protocol.json, cp3_cv_folduri.csv, cp3_cv_rezumat.csv):
+- Țintă: LST; nu intră niciodată în predictori.
+- CV spațială pe blocuri pătrate în train. Mărimea blocului: prima bandă în care
+  reziduul OLS al modelului Q13.2 (train) are Moran's I < 0,1, rotunjită în sus la
+  500 m, limitată la 1–5 km => 2 km. 5 folduri × 5 seed-uri (0–4), blocuri permutate
+  cu seed; celulele de antrenare aflate la <500 m de foldul de validare sunt excluse.
+- Seturi de predictori: media; S2 optic (NDVI, apă) = baseline o singură sursă;
+  GHSL formă+populație = baseline o singură sursă; Q13.2 formă+populație+apă;
+  toate sursele. Modele: OLS și HistGradientBoosting (parametri ficși, fără tuning).
+- Familia modelului Q13.2 se alege numai din CV: HGB (2,38 vs OLS 2,39 °C). Diferența
+  e practic nulă și se inversează la blocuri de 3–4 km: le tratăm ca echivalente.
+
+RMSE LST (°C): CV = media pe 5 seed-uri a RMSE out-of-fold; test = testul est.
+                                   CV OLS  CV HGB  test OLS  test HGB
+Media train                         3,76      -      3,72       -
+S2 optic (NDVI, apă)                1,86    1,79     2,07     2,04
+GHSL formă+populație                2,64    2,65     3,41     3,44
+Q13.2 formă+populație+apă           2,39    2,38     3,18     3,19
+Toate sursele                       1,79    1,64     2,18     1,84
+Abaterea între seed-uri este ≤0,07 °C; intervalele pe folduri sunt în CSV.
+Pereche, pe aceleași folduri: toate − S2 = −0,05…−0,07 °C (OLS) și −0,13…−0,16 °C
+(HGB), negativ în toate cele 5 seed-uri (cp3_cv_pereche.csv). Ordinea modelelor este
+aceeași pentru blocuri de 1, 2, 3 și 4 km (cp3_sensibilitate_bloc.csv, 3 seed-uri).
+
+Interpretare: (1) fracția de apă reduce eroarea modelului optic față de NDVI singur
+din CP2 (test 2,82 -> 2,07 °C); rezultatul negativ al CP2 era parțial un efect al
+apei nemodelate. (2) Cu model neliniar, toate sursele bat baseline-ul optic atât
+în CV (1,64 vs 1,79), cât și pe test (1,84 vs 2,04). Cu OLS, câștigul există în CV,
+dar nu și pe testul est. (3) Forma singură se transferă slab spre est (R² test ~0).
+
+Reziduul formei (cp3_reziduuri.csv, cp3_reziduuri.png): LST observată minus LST
+prezisă de modelul Q13.2 (HGB). În train: predicții out-of-fold, media pe 5 seed-uri;
+pe test: model ajustat pe tot train.
+Domeniu: modelul se ajustează pe toate celulele eligibile, dar reziduul se raportează
+numai pe celulele cu construit >= 1.000 m² (10%), coloana urban_construit_10pct.
+Motiv: 59% din celulele cu reziduu > +4 °C erau practic neconstruite (câmpuri, sol
+uscat; NDVI median 0,25), deci nu „cartiere”. Pe domeniul urban: train 11.485, test
+3.564; SD reziduu 1,75 / 2,06 °C; Moran's I 0,66 / 0,64; Spearman cu NDVI -0,42 /
+-0,50. Pragurile 5% și 20% dau aceleași concluzii (cp3_domeniu_urban.csv).
+Testul est are reziduu mediu urban +0,38 °C: estul este mai cald decât prezice forma.
+Incertitudinea LST (ST_QA) are mediana 2,1 K în contur, de același ordin cu RMSE:
+un reziduu de o singură celulă de ±2 °C NU este anomalie. Selecția anomaliilor
+(grupare spațială, praguri peste incertitudine) ține de CP4.
+
+Verificări de corectitudine (audit CP0–CP3, 13.11.2026):
+- Co-înregistrare: corelațiile LST–apă, LST–NDVI, NDVI–construit au maximul exact la
+  decalaj zero (testat ±3 celule pe E și N); nu există deplasare între surse.
+- Conservarea transferului GHSL: populație 1.865.079 pe grilă față de 1.867.924
+  nativ în contur (-0,15%); construit 58,04 față de 58,09 km² (-0,09%).
+- Factorii Landsat (0,00341802; 149,0), offsetul S2 (-1000) și cuantificarea (10000)
+  sunt citiți din metadate; definiția AGBH corespunde documentației GHSL (§ BUILT-H).
+- Cifrele din prezentările CP0–CP2 și din tabelul SOA au fost recalculate/verificate
+  în CSV-uri și în PDF-urile locale ale articolelor.
+
+Limite: o singură zi; Moran și corelațiile sunt descriptive, valorile p nu corectează
+pentru comparații multiple; testul est a fost văzut la CP2; HGB fără tuning.

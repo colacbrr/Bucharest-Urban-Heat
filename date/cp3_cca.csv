@@ -1,0 +1,17 @@
+componenta,set,n,corelatie_canonica,bloc,variabila,corelatie_structura_train
+1,train,16050.0,0.7498196843436882,,,
+1,test_est,4576.0,0.5297475253352665,,,
+2,train,16050.0,0.11026587598549269,,,
+2,test_est,4576.0,0.02704573281894621,,,
+1,,,,termic_optic,lst_c,0.9549323855004183
+1,,,,termic_optic,ndvi,-0.7800936994869897
+1,,,,termic_optic,apa_scl_pct,-0.3241800821236924
+1,,,,forma_populatie,ghsl_agbh_m,0.7785820006124439
+1,,,,forma_populatie,built_m2_est,0.9946011065738114
+1,,,,forma_populatie,pop_est,0.5413155000856387
+2,,,,termic_optic,lst_c,0.29536991974151233
+2,,,,termic_optic,ndvi,0.503651320936211
+2,,,,termic_optic,apa_scl_pct,-0.417325452968644
+2,,,,forma_populatie,ghsl_agbh_m,0.42379107517675735
+2,,,,forma_populatie,built_m2_est,0.10253330274268514
+2,,,,forma_populatie,pop_est,0.8120322368663607

@@ -1,0 +1,97 @@
+{
+  "intrare": "date/aliniate.csv",
+  "sha256_intrare": "aebbb52d8698bcf16a7424609384025ff74b756872eb8b9b627b769a37629c74",
+  "variabile": [
+    "lst_c",
+    "ndvi",
+    "apa_scl_pct",
+    "ghsl_agbh_m",
+    "built_m2_est",
+    "pop_est"
+  ],
+  "tinta": "lst_c (niciodată predictor)",
+  "seturi_predictori": {
+    "S2_optic": [
+      "ndvi",
+      "apa_scl_pct"
+    ],
+    "GHSL_forma_pop": [
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ],
+    "Q13_forma_pop_apa": [
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est",
+      "apa_scl_pct"
+    ],
+    "toate": [
+      "ndvi",
+      "apa_scl_pct",
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ]
+  },
+  "test_est": {
+    "limita_est_m": 431650.0,
+    "buffer_m": 500,
+    "n_train": 16050,
+    "n_test": 4576,
+    "nota": "același test ca la CP2, deja examinat; raportat, nu folosit la alegeri"
+  },
+  "cv_spatiala": {
+    "blocuri_m": 2000,
+    "regula_bloc": "prima bandă a corelogramei reziduului OLS Q13.2 (train) cu Moran I < 0,1, rotunjit în sus la 500 m, limitat la 1–5 km",
+    "banda_regula_m": 2000.0,
+    "folduri": 5,
+    "seeduri": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "buffer_m": 500,
+    "atribuire": "blocuri permutate cu seed, fold = poziție mod 5"
+  },
+  "modele": {
+    "OLS": "LinearRegression",
+    "HGB": "HistGradientBoostingRegressor(max_iter=200, learning_rate=0.1, max_leaf_nodes=31, min_samples_leaf=20, early_stopping=False); fără tuning"
+  },
+  "familie_Q13_aleasa_din_CV": "HGB",
+  "nota_familie": "OLS și HGB diferă cu <0,05 °C; la blocuri de 3–4 km ordinea se inversează; le tratăm ca echivalente",
+  "domeniu_Q13": "model ajustat pe toate celulele eligibile; reziduul raportat numai pe celule cu construit >= 1.000 m² (10%); sensibilitate 5%/20% în cp3_domeniu_urban.csv",
+  "incertitudine_LST": "ST_QA median ~2,1 K în contur; un reziduu de o singură celulă de ordinul ±2 °C nu este anomalie",
+  "informatie_mutuala": "kNN (Kraskov), n_neighbors=3, medie pe 5 seed-uri, numai train; IC ≈ 1 AGBH–populație persistă fără zerourile comune: GHS-POP este modelat din construit",
+  "cca": {
+    "bloc_A": [
+      "lst_c",
+      "ndvi",
+      "apa_scl_pct"
+    ],
+    "bloc_B": [
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ],
+    "standardizare": "z-score train"
+  },
+  "grafuri_knn": {
+    "k": 10,
+    "spatii": [
+      "x/y",
+      "z(NDVI, apă)",
+      "z(AGBH, construit, populație)"
+    ],
+    "nota": "LST nu intră în niciun graf; |ΔLST| între vecini măsoară cât informează fiecare sursă despre temperatură"
+  },
+  "moran": "vecinătate queen (8), ponderi binare, 999 permutări, seed 13",
+  "relatie_reziduu_vegetatie": {
+    "spearman_rezid_ndvi_train_urban": -0.42001421582377385,
+    "spearman_rezid_ndvi_test_urban": -0.4996117105701391,
+    "spearman_rezid_ndvi_train_toate": -0.4049927563668913,
+    "mi_rezid_ndvi_train_urban_nats": 0.11193676348011472
+  }
+}
