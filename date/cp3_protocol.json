@@ -1,9 +1,10 @@
 {
   "intrare": "date/aliniate.csv",
-  "sha256_intrare": "aebbb52d8698bcf16a7424609384025ff74b756872eb8b9b627b769a37629c74",
+  "sha256_intrare": "4d1d85c95bc2377b4a51ba7ed3b74946f3bff426d95c22569a0c855727c315ad",
   "variabile": [
     "lst_c",
     "ndvi",
+    "ndbi",
     "apa_scl_pct",
     "ghsl_agbh_m",
     "built_m2_est",
@@ -13,6 +14,7 @@
   "seturi_predictori": {
     "S2_optic": [
       "ndvi",
+      "ndbi",
       "apa_scl_pct"
     ],
     "GHSL_forma_pop": [
@@ -28,6 +30,7 @@
     ],
     "toate": [
       "ndvi",
+      "ndbi",
       "apa_scl_pct",
       "ghsl_agbh_m",
       "built_m2_est",
@@ -69,6 +72,7 @@
     "bloc_A": [
       "lst_c",
       "ndvi",
+      "ndbi",
       "apa_scl_pct"
     ],
     "bloc_B": [
@@ -82,7 +86,7 @@
     "k": 10,
     "spatii": [
       "x/y",
-      "z(NDVI, apă)",
+      "z(NDVI, NDBI, apă)",
       "z(AGBH, construit, populație)"
     ],
     "nota": "LST nu intră în niciun graf; |ΔLST| între vecini măsoară cât informează fiecare sursă despre temperatură"

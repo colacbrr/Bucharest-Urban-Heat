@@ -1,0 +1,22 @@
+{
+  "X": [
+    "lst_c",
+    "ndvi",
+    "ndbi",
+    "apa_scl_pct",
+    "ghsl_agbh_m",
+    "built_m2_est",
+    "pop_est"
+  ],
+  "candidati": [
+    "lst_c",
+    "ndvi",
+    "ndwi",
+    "ndbi",
+    "apa_scl_pct",
+    "ghsl_agbh_m",
+    "built_m2_est",
+    "pop_est"
+  ],
+  "regula": "train vest; |Pearson| <= 0.9 față de trăsăturile păstrate, în ordinea candidaților"
+}

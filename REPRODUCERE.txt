@@ -16,16 +16,17 @@ python3 -m venv .venv
 .venv/bin/python ruleaza.py relatii
 
 Nu sunt necesare rastere sau conturi de acces pentru aceste etape CP2–CP3.
-relatii (CP3) necesită și scipy/scikit-learn din requirements.txt; durează ~40 s.
+relatii (CP3) necesită și scipy/scikit-learn din requirements.txt; durează ~100 s.
 robustete execută mai întâi etapa pca și apoi diagnosticele suplimentare.
 Runnerul verifică SHA-256 al date/aliniate.csv față de metadatele notebookului.
-SHA-256 al tabelului utilizat (versiunea CP3, cu coloana apa_scl_pct):
-aebbb52d8698bcf16a7424609384025ff74b756872eb8b9b627b769a37629c74
+SHA-256 al tabelului utilizat (revizuirea din 26.11.2026, cu apa_scl_pct, ndbi, ndwi):
+4d1d85c95bc2377b4a51ba7ed3b74946f3bff426d95c22569a0c855727c315ad
 
-Notebook: analiza.ipynb. Rezultate: date/. Prezentări: prezentare/ (CP0–CP3, PDF).
-Matricea CP2: 21.212 celule eligibile × 5 variabile fizice, plus cell_id.
-CP3 adaugă în tabelul aliniat apa_scl_pct (fracția clasei SCL 6, apă, Sentinel-2).
-Coloana nu schimbă eligibilitatea; toate fișierele CP2 au rămas identice.
+Notebook: analiza.ipynb. Rezultate: date/. Prezentări: prezentare/ (CP0–CP3, PDF,
+pe șablonul cursului); versiunile predate pe Moodle: prezentare/predat/ (secțiunea 9).
+Matricea CP2: 21.212 celule eligibile × 7 trăsături (LST, NDVI, NDBI, apă SCL, AGBH,
+construit, populație), plus cell_id; selecția din 8 candidați este în cp2_selectie.csv.
+Coloanele apa_scl_pct, ndbi și ndwi nu schimbă eligibilitatea (nu sunt coloane support_).
 Tabelul aliniat păstrează toate cele 23.892 de celule și indicatorii de suport.
 Fișele, unitățile, limitările și citările: prezentare/datacard_U13.pdf.
 
@@ -37,27 +38,39 @@ E >= 431650 m; train E <= 431150 m; între limite: bandă de 500 m exclusă.
 După eligibilitatea comună >=80%: train 16.050, test 4.576, buffer 586.
 Este un holdout spațial unic, nu validare temporală sau independență garantată.
 
+Selecția trăsăturilor (etapa explorare, numai pe train): 8 candidați din catalogul U13,
+în ordinea priorității LST, NDVI, NDWI, NDBI, apă SCL, AGBH, construit, populație.
+O trăsătură iese dacă |Pearson| > 0,9 față de una deja păstrată. Rezultat: NDWI iese
+(r -0,94 cu NDVI); rămân 7. Informația mutuală cu LST (KSG, 5 seed-uri) este raportată:
+IC Linfoot NDVI 0,85, NDBI 0,81, construit 0,79, AGBH 0,75, populație 0,73, apă 0,47.
+NDWI = (B03-B08)/(B03+B08), 10 m; NDBI = (B11-B08)/(B11+B08), cu B11 (20 m) adus pe
+grila de 10 m prin vecinul cel mai apropiat; aceeași mască validă ca NDVI.
+Notă: NDBI este mare și pe solul gol uscat (cele mai calde 2% celule: NDBI median 0,24
+față de -0,05 în tot orașul); separarea câmp / construit o face construitul GHSL.
+
 Standardizare z-score cu mean/SD(ddof=0) numai din train; PCA prin SVD exact.
 Fără imputare sau eliminare de extreme. k ales exclusiv din train: minimum
 varianță cumulată >=90%. Semnul axelor se fixează reproductibil.
 
-PCA descriptivă: LST, NDVI, AGBH, construit estimat, populație estimată.
-Primele 2 PC explică 85,72%; k=3 explică 93,77% în train.
+PCA descriptivă: cele 7 trăsături X (inclusiv LST).
+Primele 2 PC explică 74,78%; k=3 explică 91,61% în train (trustworthiness10 0,984).
 Coeficienții PC sunt greutățile unitare ale axelor, nu corelații cu axele.
 MSE de reconstrucție este media erorilor pătratice în spațiul standardizat,
 pe toate cele 4.576 de celule test. Trustworthiness și overlap kNN folosesc
 10 vecini pe aceleași 500 de celule test, seed=13; ID-urile sunt în protocol.
 Metricile locale descriu acest eșantion, nu toată grila.
 
-Evaluare downstream distinctă: LST este y și NU intră în cei 4 predictori,
+Evaluare downstream distinctă: LST este y și NU intră în cei 6 predictori,
 nici în scalarea/PCA lor. Referințe: media LST train, OLS numai cu NDVI,
-OLS cu toți cei 4 predictori și OLS pe PCA lor (k=2, 90,97% train).
-Pe acest test, RMSE: media 3,72 °C; NDVI 2,82 °C; toți 4 predictorii
-3,03 °C; PCA4(k=2) 2,91 °C. Sursele suplimentare nu îmbunătățesc aici
-regresia liniară. Aceste rezultate nu identifică anomalii persistente.
+OLS cu toți cei 6 predictori și OLS pe PCA lor (k=3, 92,67% train).
+Pe acest test, RMSE: media 3,72 °C; NDVI 2,82 °C; toți 6 predictorii
+1,99 °C; PCA6(k=3) 1,96 °C. Versiunea predată (5 trăsături, fără apă și NDBI)
+avea 3,03 °C pentru 4 predictori, deci concluzia ei („sursele suplimentare nu
+ajută regresia liniară”) nu se mai menține. Nu sunt anomalii persistente.
 
 Fișiere:
-- matrice_cp2.csv, statistici_cp2.csv, corelatii_pearson/spearman.csv;
+- matrice_cp2.csv (X selectat), cp2_selectie.csv, cp2_trasaturi.json;
+- statistici_cp2.csv, corelatii_pearson/spearman.csv (toți cei 8 candidați);
 - distributii_cp2.png, corelatii_cp2.png;
 - pca_varianta.csv, pca_coeficienti.csv, pca_metrici.csv;
 - pca_scoruri.csv: cell_id, split, scoruri PC ale PCA descriptive;
@@ -162,8 +175,8 @@ Raportăm RMSE atât pe testul nativ, cât și pe un test comun de 4.348 de
 celule care trec pragul 100%, cu aceleași ID-uri în toate scenariile.
 Coloanele test_comun permit comparația erorilor pe aceleași observații.
 PCA descriptivă alege k=3 în toate cele patru cazuri; varianța cumulată
-train este 93,77–94,04%. RMSE pe testul comun: NDVI 2,80–2,84 °C,
-PCA4 2,92–2,99 °C. NDVI rămâne cea mai bună variantă liniară evaluată.
+train este 91,61–91,77%. RMSE pe testul comun: NDVI 2,80–2,84 °C,
+OLS cu 6 predictori 2,00–2,08 °C, PCA6 1,96–2,01 °C.
 Nu alegem retrospectiv bufferul sau pragul după RMSE pe test.
 
 La suport 100%, 20.285 de celule trec fracțiile QA/SCL pe grila comună,
@@ -171,20 +184,19 @@ dar 20.280 trec și toate suporturile fizice: cinci celule au suport NDVI
 99%, după filtrarea suplimentară a reflectanțelor. Aceste două numere
 au definiții diferite și nu sunt interschimbabile.
 
-cp2_comparatie_surse.csv: termic+optic (2 variabile) versus toate sursele
-(5 variabile), la același k=1 sau 2, același train/test și aceleași 500 de
-celule pentru metricile locale. Referința distanțelor este comună:
-cele 5 variabile standardizate pe train. La k=2, trustworthiness10 este
-0,748 pentru termic+optic și 0,969 pentru toate sursele; overlap10 este
-0,252 și 0,543; stressul normalizat al distanțelor este 0,433 și 0,143.
+cp2_comparatie_surse.csv: termic+optic (LST, NDVI, NDBI, apă; 4 variabile) versus
+toate sursele (7 variabile), la același k=1 sau 2, același train/test și aceleași
+500 de celule pentru metricile locale. Referința distanțelor este comună:
+cele 7 variabile standardizate pe train. La k=2, trustworthiness10 este
+0,768 pentru termic+optic și 0,970 pentru toate sursele; overlap10 este
+0,250 și 0,531; stressul normalizat al distanțelor este 0,405 și 0,174.
 
 Această referință este o alegere de evaluare, nu ground truth independent.
-Fiecare trăsătură are aceeași pondere; blocul GHSL are trei din cinci
+Fiecare trăsătură are aceeași pondere; blocul GHSL are trei din șapte
 trăsături. Rezultatul descrie păstrarea geometriei de referință și NU
 demonstrează creșterea performanței predictive. Varianța proprie explicată
-nu este direct comparabilă între 2 și 5 variabile. Eroarea LST/NDVI este
-raportată și în aceleași unități standardizate. La k=2, cele două variabile
-termic+optic sunt reconstruite exact prin definiție, fără a recupera GHSL.
+nu este direct comparabilă între 4 și 7 variabile. Eroarea LST/NDVI este
+raportată și în aceleași unități standardizate.
 PCA descriptivă conține LST; nu o folosim pentru a prezice LST.
 
 cp2_interpretare.csv și cp2_interpretare.png: min/max PC1 și PC2 alese
@@ -193,12 +205,12 @@ vecinilor eligibili la <=200 m, fără celula centrală. Hărțile arată scorur
 axelor ajustate pe train, pe toate celulele eligibile. Culori P2–P98 train,
 cu extremele păstrate în CSV. Golurile sunt celule neeligibile, fără imputare.
 
-PC1_min: NDVI 0,861, construit/AGBH/populație zero, LST 30,56 °C.
-PC1_max: NDVI 0,290, AGBH 14,66 m, construit 4434 m², LST 42,47 °C.
-PC2_min: LST 54,66 °C, NDVI 0,136; coincide cu maximul termic eligibil deja diagnosticat.
-PC2_max: AGBH 13,22 m, populație estimată 533, NDVI 0,485, LST 39,48 °C.
-PC2 combină vegetația și contextul construit/populațional, nu este exclusiv
-o axă a vegetației. Nu atribuim nume de cartiere sau clase de teren fără
+PC1_min: apă 100%, construit/AGBH/populație zero, LST 28,56 °C.
+PC1_max: NDVI 0,044, NDBI 0,161, AGBH 12,48 m, construit 8441 m², LST 51,41 °C.
+PC2_min: apă 100%, NDVI -0,189, LST 28,60 °C.
+PC2_max: NDVI 0,621, AGBH 11,73 m, populație estimată 472, LST 38,47 °C.
+Cu fracția de apă în X, ambele axe au la un capăt celule de apă: PC1 este
+gradientul construit–apă/vegetație, PC2 separă apa de vegetația cu populație. Nu atribuim nume de cartiere sau clase de teren fără
 etichete independente. Aceste exemple susțin interpretarea descriptivă;
 nu sunt validare la sol și nu demonstrează anomalii termice reziduale.
 
@@ -212,13 +224,14 @@ Harta relațiilor (cp3_relatii.csv, cp3_cca.csv, cp3_grafuri_knn.csv, cp3_relati
 - Pearson, Spearman și informație mutuală kNN (Kraskov, k=3, 5 seed-uri), exprimată
   și ca IC Linfoot = sqrt(1-exp(-2 MI)), comparabil cu |r|. LST–NDVI: IC 0,85 față
   de |r| 0,59, deci relație puternic neliniară (apa este rece și are NDVI mic).
-  AGBH–populație: IC ≈ 0,99 și fără celulele cu zerouri comune; GHS-POP este
-  modelat din construit, deci cele două nu sunt informații independente.
-- CCA (LST, NDVI, apă) vs (AGBH, construit, populație), z-score pe train:
-  CC1 0,75 train / 0,53 test est; CC2 0,11 / 0,03. O singură axă comună,
+  LST–NDBI: IC 0,81, |r| 0,77. NDVI–NDBI: IC 0,92 (|r| 0,75), aproape redundante
+  neliniar. AGBH–populație: IC ≈ 0,99 și fără celulele cu zerouri comune; GHS-POP
+  este modelat din construit, deci cele două nu sunt informații independente.
+- CCA (LST, NDVI, NDBI, apă) vs (AGBH, construit, populație), z-score pe train:
+  CC1 0,80 train / 0,66 test est; CC2 0,17 / 0,16. O axă comună dominantă,
   care se transferă parțial spre est.
 - Grafuri kNN (k=10) construite FĂRĂ LST. Mediana |ΔLST| față de vecini:
-  geografici 0,84 °C; optici (NDVI, apă) 1,46 °C; formă+populație 1,64 °C;
+  geografici 0,84 °C; optici (NDVI, NDBI, apă) 1,37 °C; formă+populație 1,64 °C;
   aleatori 3,18 °C. Suprapunerea Jaccard între grafuri este foarte mică (<0,013).
 
 Autocorelație spațială (cp3_moran.csv, cp3_corelograma.csv):
@@ -232,7 +245,7 @@ Protocol (cp3_protocol.json, cp3_cv_folduri.csv, cp3_cv_rezumat.csv):
   reziduul OLS al modelului Q13.2 (train) are Moran's I < 0,1, rotunjită în sus la
   500 m, limitată la 1–5 km => 2 km. 5 folduri × 5 seed-uri (0–4), blocuri permutate
   cu seed; celulele de antrenare aflate la <500 m de foldul de validare sunt excluse.
-- Seturi de predictori: media; S2 optic (NDVI, apă) = baseline o singură sursă;
+- Seturi de predictori: media; S2 optic (NDVI, NDBI, apă) = baseline o singură sursă;
   GHSL formă+populație = baseline o singură sursă; Q13.2 formă+populație+apă;
   toate sursele. Modele: OLS și HistGradientBoosting (parametri ficși, fără tuning).
 - Familia modelului Q13.2 se alege numai din CV: HGB (2,38 vs OLS 2,39 °C). Diferența
@@ -241,20 +254,23 @@ Protocol (cp3_protocol.json, cp3_cv_folduri.csv, cp3_cv_rezumat.csv):
 RMSE LST (°C): CV = media pe 5 seed-uri a RMSE out-of-fold; test = testul est.
                                    CV OLS  CV HGB  test OLS  test HGB
 Media train                         3,76      -      3,72       -
-S2 optic (NDVI, apă)                1,86    1,79     2,07     2,04
+S2 optic (NDVI, NDBI, apă)          1,88    1,79     1,97     1,81
 GHSL formă+populație                2,64    2,65     3,41     3,44
 Q13.2 formă+populație+apă           2,39    2,38     3,18     3,19
-Toate sursele                       1,79    1,64     2,18     1,84
+Toate sursele                       1,78    1,64     1,99     1,68
 Abaterea între seed-uri este ≤0,07 °C; intervalele pe folduri sunt în CSV.
-Pereche, pe aceleași folduri: toate − S2 = −0,05…−0,07 °C (OLS) și −0,13…−0,16 °C
+Pereche, pe aceleași folduri: toate − S2 = −0,09…−0,12 °C (OLS) și −0,13…−0,18 °C
 (HGB), negativ în toate cele 5 seed-uri (cp3_cv_pereche.csv). Ordinea modelelor este
 aceeași pentru blocuri de 1, 2, 3 și 4 km (cp3_sensibilitate_bloc.csv, 3 seed-uri).
 
-Interpretare: (1) fracția de apă reduce eroarea modelului optic față de NDVI singur
-din CP2 (test 2,82 -> 2,07 °C); rezultatul negativ al CP2 era parțial un efect al
-apei nemodelate. (2) Cu model neliniar, toate sursele bat baseline-ul optic atât
-în CV (1,64 vs 1,79), cât și pe test (1,84 vs 2,04). Cu OLS, câștigul există în CV,
-dar nu și pe testul est. (3) Forma singură se transferă slab spre est (R² test ~0).
+Interpretare: (1) apa și NDBI reduc eroarea modelului optic față de NDVI singur
+din CP2 (test 2,82 -> 1,97 °C OLS); rezultatul negativ al versiunii predate CP2 era
+un efect al apei nemodelate și al unui bloc optic incomplet. NDBI nu schimbă însă
+CV-ul optic (HGB 1,79 cu și fără NDBI). (2) Cu model neliniar, toate sursele bat
+baseline-ul optic atât în CV (1,64 vs 1,79), cât și pe test (1,68 vs 1,81). Cu OLS,
+câștigul există în CV, dar nu și pe testul est (1,99 vs 1,97). (3) Forma singură se
+transferă slab spre est (R² test ~0). Reziduul Q13.2 (formă+populație+apă) nu
+depinde de NDBI și este identic cu versiunea predată.
 
 Reziduul formei (cp3_reziduuri.csv, cp3_reziduuri.png): LST observată minus LST
 prezisă de modelul Q13.2 (HGB). În train: predicții out-of-fold, media pe 5 seed-uri;
@@ -279,6 +295,28 @@ Verificări de corectitudine (audit CP0–CP3, 13.11.2026):
   sunt citiți din metadate; definiția AGBH corespunde documentației GHSL (§ BUILT-H).
 - Cifrele din prezentările CP0–CP2 și din tabelul SOA au fost recalculate/verificate
   în CSV-uri și în PDF-urile locale ale articolelor.
+- 26.11.2026: rularea completă (ruleaza.py toate) de două ori dă fișiere identice.
 
 Limite: o singură zi; Moran și corelațiile sunt descriptive, valorile p nu corectează
 pentru comparații multiple; testul est a fost văzut la CP2; HGB fără tuning.
+
+9. REVIZUIREA DIN 26.11.2026 (CP0–CP3)
+
+Versiunile predate pe Moodle sunt păstrate neschimbate în prezentare/predat/
+(CP*_U13_predat.pdf). Prezentările din prezentare/ sunt refăcute pe șablonul cursului
+(slide 1 unde sunt; slide 2 dovada etapei cu „Cum se verifică”; slide 3 blocaje și plan),
+cu cifrele actuale. Ce s-a schimbat în analiză față de versiunile predate:
+- CP2: NDBI, NDWI și fracția de apă SCL au intrat ca trăsături candidate, iar
+  selecția (|r| > 0,9 pe train) a fost făcută explicit; X are 7 trăsături în loc de 5.
+  PCA, sensibilitatea și comparația surselor au fost recalculate (secțiunile 2 și 7).
+- CP3: blocul optic include NDBI; harta relațiilor, CCA, grafurile kNN și CV-ul au fost
+  recalculate (secțiunea 8). Modelul Q13.2 și reziduul formei sunt neschimbate.
+- CP0: cifra „84% din cele mai calde 2% celule sunt neconstruite” era calculată pe
+  dreptunghiul exploratoriu; pe grila actuală (contur OSM) valoarea verificabilă este
+  57% (425 celule, construit < 10%).
+- CP0 recalculat din rastere pe dreptunghiul 25,95–26,25 E, 44,33–44,55 N (grilă 100 m
+  pe multipli de 100 m, 58.354 celule): 9,5% din celule au < 50% pixeli LST valizi
+  (versiunea predată: 9,7%, script inițial nepăstrat); bitul QA de nor: 0%; ST_QA median
+  2,09 K. Conservarea GHS-POP în contur: 1.867.924 nativ vs 1.865.079 pe grilă (-0,15%).
+- Limită nouă declarată: nici NDVI, nici NDBI nu separă solul gol de construit;
+  separarea o face construitul GHSL, de aceea Q13.2 se raportează pe construit >= 10%.

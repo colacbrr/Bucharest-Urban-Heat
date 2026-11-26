@@ -1,6 +1,6 @@
 {
   "intrare": "date/aliniate.csv",
-  "sha256_intrare": "aebbb52d8698bcf16a7424609384025ff74b756872eb8b9b627b769a37629c74",
+  "sha256_intrare": "4d1d85c95bc2377b4a51ba7ed3b74946f3bff426d95c22569a0c855727c315ad",
   "split": "est >= cuantila 80% a tuturor centrelor geometrice; train <= limita - 500 m",
   "limita_est_m": 431650.0,
   "buffer_m": 500,
@@ -512,6 +512,16 @@
     "UTM35N_100_432200_4909800",
     "UTM35N_100_432500_4909600"
   ],
+  "X": [
+    "lst_c",
+    "ndvi",
+    "ndbi",
+    "apa_scl_pct",
+    "ghsl_agbh_m",
+    "built_m2_est",
+    "pop_est"
+  ],
+  "selectie": "date/cp2_selectie.csv (revizuire CP2: NDBI/NDWI/apă candidați; NDWI redundant cu NDVI)",
   "scalare": "z-score ddof=0, fit numai train",
   "k": "minimum varianță cumulată train >=90%; k2 doar vizualizare",
   "alternativa_CP4": "UMAP, același split/scalare/k; minimum 5 seed-uri (mutat din CP3: CP3 = relații și protocol)",
