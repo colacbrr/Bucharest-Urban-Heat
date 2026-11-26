@@ -25,6 +25,9 @@ STEPS = {
     'pca': ['pca'],
     'robustete': ['pca', 'robustete'],
     'relatii': ['relatii'],
+    'structuri': ['structuri'],
+    'lst_scene': ['pregatire', 'functii', 'lst_scene'],
+    'zone_osm': ['zone_osm'],
 }
 
 
@@ -63,7 +66,7 @@ def main():
             cells[name] = cell
     names = list(cells) if args.etapa == 'toate' else STEPS[args.etapa]
     # Etapele CP2 pot fi reproduse din tabelul public, fără rasterele originale.
-    if args.etapa in ('explorare', 'pca', 'robustete', 'relatii'):
+    if args.etapa in ('explorare', 'pca', 'robustete', 'relatii', 'structuri', 'zone_osm'):
         previous = notebook.metadata.get('mede_aliniere', {})
         aligned_path = root / 'date/aliniate.csv'
         if not aligned_path.exists():

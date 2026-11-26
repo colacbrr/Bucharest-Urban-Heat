@@ -1,0 +1,73 @@
+{
+  "intrare": "date/aliniate.csv",
+  "sha256_intrare": "4d1d85c95bc2377b4a51ba7ed3b74946f3bff426d95c22569a0c855727c315ad",
+  "tinta": "lst_c (niciodată predictor)",
+  "configuratii": {
+    "termic_optic": [
+      "ndvi",
+      "ndbi",
+      "apa_scl_pct"
+    ],
+    "Q13_forma": [
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est",
+      "apa_scl_pct"
+    ],
+    "toate": [
+      "ndvi",
+      "ndbi",
+      "apa_scl_pct",
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ]
+  },
+  "ablatie_surse": {
+    "toate_fara_ndvi": [
+      "ndbi",
+      "apa_scl_pct",
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ],
+    "toate_fara_ndbi": [
+      "ndvi",
+      "apa_scl_pct",
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ],
+    "toate_fara_apa": [
+      "ndvi",
+      "ndbi",
+      "ghsl_agbh_m",
+      "built_m2_est",
+      "pop_est"
+    ],
+    "toate_fara_forma": [
+      "ndvi",
+      "ndbi",
+      "apa_scl_pct",
+      "pop_est"
+    ],
+    "toate_fara_populatie": [
+      "ndvi",
+      "ndbi",
+      "apa_scl_pct",
+      "ghsl_agbh_m",
+      "built_m2_est"
+    ]
+  },
+  "reziduu": "OOF pe CV spațială (blocuri 2000 m, 5 folduri, buffer 500 m, seed-uri [0, 1, 2, 3, 4]), HGB fix ca la CP3; test: model pe tot train",
+  "domeniu": "construit >= 1000 m² (10%), separat train / test est",
+  "lisa": "Local Moran pe reziduul standardizat în domeniu, vecinătate queen (8) binară; p din randomizarea condiționată analitică a mediei vecinilor (fără înlocuire, aproximare normală, unilateral); FDR Benjamini–Hochberg q=0.05; High-High",
+  "zona_anomala": "componentă conexă (8-vecinătate) de celule HH, >= 5 celule și reziduu mediu >= 2.1 °C (mediana ST_QA)",
+  "consens": "celulă în zonă în >= 3 din 5 seed-uri",
+  "interval": "medie [min, max] pe cele 5 seed-uri",
+  "metode_control": "IsolationForest (200 arbori, 2%, 5 seed-uri) și LOF (k=20, 2%) pe [LST + predictori] z-score train",
+  "reprezentare": "PCA vs UMAP 2D (umap-learn, compatibility_layout=True, min_dist 0,1), fit pe 6000 celule train (seed 7), evaluat pe 500 celule test (seed 13); n_neighbors 15 (5 seed-uri), 5 și 50 (3 seed-uri)",
+  "regula_decizie": "continuare dacă Jaccard între seed-uri (toate) >= 0,5 și Jaccard consens termic_optic–toate <= 0,8; altfel pivot",
+  "decizie": "continuare",
+  "test_est": "deja examinat la CP2; raportat, nu alege nimic"
+}

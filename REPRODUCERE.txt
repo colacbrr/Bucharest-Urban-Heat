@@ -2,7 +2,7 @@ BUCHAREST URBAN HEAT — MEDE U13 / Q13.2
 Cristian-Adrian Colăcel. Coordonator: Conf. dr. ing. Daniela Faur.
 Repo: https://github.com/colacbrr/Bucharest-Urban-Heat
 
-1. REPRODUCERE CP2–CP3 DIN TABELUL PUBLIC
+1. REPRODUCERE CP2–CP4 DIN TABELUL PUBLIC
 
 Mediu original: Python 3.14, Linux. Comenzi valabile și în fish:
 
@@ -14,15 +14,18 @@ python3 -m venv .venv
 .venv/bin/python ruleaza.py pca
 .venv/bin/python ruleaza.py robustete
 .venv/bin/python ruleaza.py relatii
+.venv/bin/python ruleaza.py structuri
+.venv/bin/python ruleaza.py zone_osm
 
-Nu sunt necesare rastere sau conturi de acces pentru aceste etape CP2–CP3.
+Nu sunt necesare rastere sau conturi de acces pentru aceste etape CP2–CP4.
+structuri (CP4) necesită și umap-learn (requirements.txt) și durează ~3–4 minute.
 relatii (CP3) necesită și scipy/scikit-learn din requirements.txt; durează ~100 s.
 robustete execută mai întâi etapa pca și apoi diagnosticele suplimentare.
 Runnerul verifică SHA-256 al date/aliniate.csv față de metadatele notebookului.
 SHA-256 al tabelului utilizat (revizuirea din 26.11.2026, cu apa_scl_pct, ndbi, ndwi):
 4d1d85c95bc2377b4a51ba7ed3b74946f3bff426d95c22569a0c855727c315ad
 
-Notebook: analiza.ipynb. Rezultate: date/. Prezentări: prezentare/ (CP0–CP3, PDF,
+Notebook: analiza.ipynb. Rezultate: date/. Prezentări: prezentare/ (CP0–CP4, PDF,
 pe șablonul cursului); versiunile predate pe Moodle: prezentare/predat/ (secțiunea 9).
 Matricea CP2: 21.212 celule eligibile × 7 trăsături (LST, NDVI, NDBI, apă SCL, AGBH,
 construit, populație), plus cell_id; selecția din 8 candidați este în cp2_selectie.csv.
@@ -320,3 +323,94 @@ cu cifrele actuale. Ce s-a schimbat în analiză față de versiunile predate:
   2,09 K. Conservarea GHS-POP în contur: 1.867.924 nativ vs 1.865.079 pe grilă (-0,15%).
 - Limită nouă declarată: nici NDVI, nici NDBI nu separă solul gol de construit;
   separarea o face construitul GHSL, de aceea Q13.2 se raportează pe construit >= 10%.
+
+10. CP4: STRUCTURI — ZONE MAI CALDE DECÂT PREZIC PREDICTORII
+
+Comandă: .venv/bin/python ruleaza.py structuri (după explorare; tabelul și conturul public).
+Structura căutată pentru Q13.2: zone compacte de celule construite mai calde decât le
+prezic predictorii. Decizie luată la începutul CP4: anomalii pe reziduu, nu clustere în
+spațiul trăsăturilor.
+
+Protocol (cp4_protocol.json), fixat înainte de rezultate:
+- Reziduu = LST observată - LST prezisă, out-of-fold pe aceeași CV ca la CP3 (blocuri de
+  2 km, 5 folduri, buffer 500 m, seed-uri 0–4), HistGradientBoosting cu parametrii CP3.
+  RMSE OOF coincide cu CP3 (1,79 / 2,38 / 1,64 °C). Test est: model ajustat pe tot train.
+- Configurații: termic + optic (NDVI, NDBI, apă) = o singură sursă, conform catalogului U13;
+  Q13.2 (formă + populație + apă); toate sursele.
+- Domeniu: construit >= 10%; train 11.485 celule, test 3.564.
+- LISA: Local Moran pe reziduul standardizat în domeniu, vecinătate queen binară; p din
+  randomizarea condiționată analitică a mediei vecinilor (fără înlocuire, normală,
+  unilateral); FDR Benjamini–Hochberg 5%; celule High-High.
+  Permutările (999) au fost înlocuite: p minim 0,001 nu trece FDR pe ~11.000 de teste
+  pentru grupuri mici. Verificare: câmp normal fără structură -> 0 celule HH; bloc plantat
+  de 74 de celule: +2 sigma -> 58 detectate, +3 sigma -> 71; câmp exponențial fără
+  structură -> 10–15 celule HH izolate, nicio zonă.
+- Zonă anomală: componentă conexă (8-vecinătate) de celule HH, >= 5 celule (5 ha), cu
+  reziduu mediu >= 2,1 °C (mediana ST_QA). Consens: celula e în zonă în >= 3 din 5 seed-uri.
+
+Tabel principal (cp4_tabel_principal.csv; ha = medie [min, max] pe 5 seed-uri):
+                              RMSE CV  zone ha           Jaccard  consens  test est
+                                                         seed-uri   ha      ha
+Termic + optic (o sursă)       1,79    696 [644–775]      0,73      650      232
+Formă + pop. + apă (Q13.2)     2,38    813 [749–849]      0,66      769      343
+Toate sursele                  1,64    387 [334–498]      0,61      351      274
+Reziduul mediu în zone: 2,7–2,9 °C. Suprapunere pe consens (cp4_suprapunere.csv):
+termic+optic vs toate: Jaccard 0,29 (224 ha comune; 426 ha doar termic+optic; 127 ha doar
+toate). Q13.2 vs toate: 0,36 (299 ha comune; 470 doar Q13.2; 52 doar toate).
+
+Ablație (cp4_ablatie.csv), din „toate”; Jaccard cu „toate” pe consens:
+- fără NDVI 0,57; fără formă (AGBH, construit) 0,42; fără populație 0,76; fără NDBI 0,81;
+  fără apă 0,84; OLS în loc de HGB 0,52. Forma și NDVI schimbă cel mai mult harta.
+- k vecinătate pentru „toate”: 4 / 8 / 24 vecini -> 172 / 387 / 268 ha; mărime minimă 3 / 10
+  celule -> 395 / 356 ha; prag 1 / 3 °C -> 734 / 106 ha.
+
+Control (cp4_metode_control.csv): Isolation Forest (2%, 5 seed-uri) pe [LST + predictori]
+marchează în principal apa (extreme cu > 50% apă: 99,5% termic+optic, 86,9% toate); doar
+3,5% din extremele IF și 9,7% din cele LOF (k=20) cad în zonele LISA. Extremele
+multivariate nu sunt zone mai calde decât prezic predictorii.
+
+Reprezentare (cp4_reprezentare.csv): trustworthiness10 față de spațiul celor 7 trăsături,
+pe 500 celule test. Toate sursele: PCA 2D 0,970; UMAP (n_neighbors 15, 5 seed-uri) 0,977
+[0,976–0,978]; 5 vecini 0,968; 50 vecini 0,978. Termic+optic: PCA 0,768; UMAP 0,783.
+UMAP câștigă puțin; nu schimbă concluziile.
+
+Decizie (regulă fixată înainte): continuare, pentru că zonele „toate” sunt stabile între
+seed-uri (Jaccard 0,61 >= 0,5) și diferă de termic+optic (0,29 <= 0,8).
+
+Stabilitate în timp (etapa lst_scene + structuri; cp4_persistenta.csv/.json):
+- Trei scene Landsat suplimentare, Path 182 / Row 029, Collection 2 L2, descărcate din USGS
+  EarthExplorer: LC09_L2SP_182029_20240819_20240820_02_T1, LC08_L2SP_182029_20250627_20250710_02_T1,
+  LC08_L2SP_182029_20260801_20260811_02_T1 (ST_B10, QA_PIXEL, ST_QA, MTL în
+  date/landsat_extra/<ID>/; rasterele nu sunt în Git). Toate: ~08:56 UTC, 0% nori/umbre în
+  contur, aceeași grilă de pixeli ca scena principală. lst_scene recalculează și scena
+  principală, care coincide exact cu date/aliniate.csv.
+- Golurile termice sunt aceiași pixeli în toate cele 4 scene (Jaccard 0,997–0,999; QA_PIXEL
+  „clear” în goluri): o mască fixă a produsului ST, nu nori. Cauza exactă nu este încă
+  confirmată din documentația USGS.
+- Numai modelul formei (Q13.2): Sentinel-2 există doar pentru 17.08.2026. Zonele (consens
+  3/5 seed-uri) pe fiecare scenă: 658 / 860 / 879 / 821 ha; Jaccard cu scena principală
+  0,47–0,63. Din cele 299 ha robuste (Q13.2 ∩ toate, 17.08.2026), 79% sunt zonă Q13.2 în
+  cel puțin 3 din 4 veri și 62% în toate 4; 235 ha robuste persistente.
+- Incertitudinea ST_QA (factor 0,01 K): mediana 2,15 K în zonele robuste față de 2,11 K în
+  zona construită; 14 din 15 zone robuste (294 ha) au reziduul mediu peste ST_QA-ul propriu.
+
+Context OpenStreetMap (etapa zone_osm; cp4_zone_robuste.csv, cp4_osm_compozitie.csv):
+- Export Overpass 26.11.2026 (date/osm/bucuresti_landuse_cartiere.json; landuse, cartiere,
+  sectoare), © OpenStreetMap contributors, ODbL. Nu intră ca predictor.
+- Zonele robuste: industrial 31% și comercial/retail 17% din suprafață, față de 6% și 5% în
+  restul zonei construite; rezidențial 40% față de 75%.
+- Cele mai mari zone: A Chibrit (S1, 84 ha, industrial 67%, 88% în >= 3 veri); B Metalurgiei
+  (S4, 56 ha, +5,2 °C, etichetat rezidențial 87%, 98%); C Ferentari (S5, 31 ha, teren
+  degradat 52%, 0%: eveniment de o zi); D Aviației (S1, 28 ha, industrial 44%, 96%).
+- Acoperirea landuse în OSM este parțială și poligoanele se pot suprapune: context, nu
+  validare la sol.
+
+Fișiere: cp4_tabel_principal, cp4_seeduri, cp4_suprapunere, cp4_ablatie,
+cp4_metode_control, cp4_reprezentare, cp4_celule_urbane (reziduu mediu, frecvența în zonă și
+nr. de veri pe celulă), cp4_zone (zone pe seed, cu centroid WGS84), cp4_persistenta,
+cp4_zone_robuste_stqa, cp4_zone_robuste, cp4_osm_compozitie, lst_scene, lst_scene_meta.csv;
+cp4_protocol.json, cp4_persistenta.json; cp4_harta_zone.png.
+
+Limite: optic și formă dintr-o singură zi (LST din 4 veri); zonele sunt candidați statistici, nu cartiere validate; normalitatea
+aproximativă a p-urilor LISA; stabilitate moderată între seed-uri; testul est a fost văzut
+la CP2; pragul 2,1 °C este mediana ST_QA, nu incertitudinea fiecărei zone.

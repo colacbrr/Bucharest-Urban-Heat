@@ -1,0 +1,20 @@
+{
+  "scene": [
+    "20240819",
+    "20250627",
+    "20260801",
+    "20260817"
+  ],
+  "n_scene": 4,
+  "ha_in_toate_scenele": 378,
+  "ha_in_cel_putin_3": 633,
+  "robust_cp4_ha": 299,
+  "robust_cp4_pct_in_cel_putin_3": 78.59531772575251,
+  "robust_cp4_pct_in_toate": 62.207357859531776,
+  "q13_cp4_pct_in_cel_putin_3": 78.41352405721716,
+  "stqa_mediana_urban_k": 2.11,
+  "stqa_mediana_robust_k": 2.1496749999999727,
+  "robust_ha_trec_stqa_propriu": 294,
+  "robust_zone_trec_stqa_propriu": 14,
+  "robust_zone_total": 15
+}
