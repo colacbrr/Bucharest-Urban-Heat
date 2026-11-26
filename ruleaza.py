@@ -27,6 +27,8 @@ STEPS = {
     'relatii': ['relatii'],
     'structuri': ['structuri'],
     'lst_scene': ['pregatire', 'functii', 'lst_scene'],
+    's2_2018': ['pregatire', 'functii', 'lst_scene', 's2_2018'],
+    'lst_emisivitate': ['pregatire', 'functii', 'lst_scene', 'lst_emisivitate'],
     'zone_osm': ['zone_osm'],
 }
 
